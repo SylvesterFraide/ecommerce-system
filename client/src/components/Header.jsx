@@ -2,7 +2,7 @@ import { Bell, Search, UserCircle } from "lucide-react";
 
 function Header() {
   return (
-    <header className="h-20 bg-white border-b flex items-center justify-between px-8">
+    <header className="h-20 bg-white  flex items-center justify-between px-8">
       <div>
         <h2 className="text-xl font-semibold text-slate-800">
           Admin Dashboard
