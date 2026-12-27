@@ -1,10 +1,4 @@
-
-import {
-  Package,
-  ShoppingCart,
-  Users,
-  DollarSign,
-} from "lucide-react";
+import { Package, ShoppingCart, Users, DollarSign } from "lucide-react";
 
 const stats = [
   {
@@ -35,15 +29,34 @@ const stats = [
 
 function Dashboard() {
   const recentOrders = [
-    { id: "#ORD001", customer: "John Doe", amount: "KES 2,500", status: "Completed" },
-    { id: "#ORD002", customer: "Mary Jane", amount: "KES 4,000", status: "Pending" },
-    { id: "#ORD003", customer: "Peter Kim", amount: "KES 1,800", status: "Processing" },
-    { id: "#ORD004", customer: "Ann Wanjiku", amount: "KES 3,200", status: "Completed" },
+    {
+      id: "#ORD001",
+      customer: "John Doe",
+      amount: "KES 2,500",
+      status: "Completed",
+    },
+    {
+      id: "#ORD002",
+      customer: "Mary Jane",
+      amount: "KES 4,000",
+      status: "Pending",
+    },
+    {
+      id: "#ORD003",
+      customer: "Peter Kim",
+      amount: "KES 1,800",
+      status: "Processing",
+    },
+    {
+      id: "#ORD004",
+      customer: "Ann Wanjiku",
+      amount: "KES 3,200",
+      status: "Completed",
+    },
   ];
 
   return (
     <div className="space-y-8">
-
       <div>
         <h1 className="text-2xl font-bold text-slate-800">
           Dashboard Overview
@@ -66,9 +79,7 @@ function Dashboard() {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-slate-500">
-                    {stat.title}
-                  </p>
+                  <p className="text-sm text-slate-500">{stat.title}</p>
 
                   <h2 className="text-2xl font-bold mt-2 text-slate-800">
                     {stat.value}
@@ -87,7 +98,6 @@ function Dashboard() {
       {/* Recent Orders */}
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-
         <div className="p-6 border-b">
           <h2 className="text-lg font-semibold text-slate-800">
             Recent Orders
@@ -121,7 +131,6 @@ function Dashboard() {
             </tbody>
           </table>
         </div>
-
       </div>
     </div>
   );
