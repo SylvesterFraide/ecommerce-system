@@ -31,7 +31,7 @@ function Dashboard() {
   const recentOrders = [
     {
       id: "#ORD001",
-      customer: "John Doe",
+      customer: "Jade Caden",
       amount: "KES 2,500",
       status: "Completed",
     },
