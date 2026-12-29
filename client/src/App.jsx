@@ -1,3 +1,4 @@
+
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import AdminLayout from "./layouts/AdminLayout";
@@ -6,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
 import Orders from "./pages/Orders";
 import Customers from "./pages/Customers";
+import Login from "./pages/Login";
 
 function Categories() {
   return <h1 className="text-2xl font-bold">Categories Management</h1>;
@@ -18,8 +20,13 @@ function Settings() {
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/admin" replace />} />
+      {/* Login page */}
+      <Route path="/login" element={<Login />} />
 
+      {/* Default page */}
+      <Route path="/" element={<Navigate to="/login" replace />} />
+
+      {/* Admin dashboard */}
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<Dashboard />} />
         <Route path="products" element={<Products />} />
