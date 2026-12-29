@@ -8,22 +8,28 @@ const app = express();
 
 app.use(helmet());
 
-app.use(cors({
-  origin: "http://localhost:5173"
-}));
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+  }),
+);
 
 app.use(express.json());
 
-// const authRoutes = require("./routes/authRoutes");
+// Authentication routes
+const authRoutes = require("./routes/authRoutes");
+
+// Product routes
 const productRoutes = require("./routes/productRoutes");
 
 app.get("/", (req, res) => {
   res.json({
-    message: "E-commerce API is running successfully!"
+    message: "E-commerce API is running successfully!",
   });
 });
 
-// app.use("/api/auth", authRoutes);
+// Connect API routes
+app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 
 module.exports = app;
