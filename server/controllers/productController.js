@@ -1,3 +1,4 @@
+
 const Product = require("../models/product");
 
 // CREATE PRODUCT
@@ -13,11 +14,14 @@ exports.createProduct = async (req, res) => {
       status
     } = req.body;
 
+    // Use uploaded Cloudinary image if available
+    const productImage = req.file ? req.file.path : image;
+
     const product = await Product.create({
       name,
       description,
       price,
-      image,
+      image: productImage,
       category,
       stock,
       status
@@ -33,11 +37,6 @@ exports.createProduct = async (req, res) => {
       message: error.message
     });
   }
-
-// req.body contains the information sent by the frontend or Postman.
-// Product.create() saves a new product in MongoDB.
-// res.status(201) indicates successful creation.
-// try/catch handles errors.
 };
 
 // GET ALL PRODUCTS
@@ -75,9 +74,6 @@ exports.getProductById = async (req, res) => {
       message: "Invalid product ID"
     });
   }
-
-  // req.params.id retrieves the product ID from the URL.
-  // findById() searches for that product.
 };
 
 // UPDATE PRODUCT
@@ -87,7 +83,6 @@ exports.updateProduct = async (req, res) => {
       "name",
       "description",
       "price",
-      "image",
       "category",
       "stock",
       "status"
@@ -101,7 +96,14 @@ exports.updateProduct = async (req, res) => {
       }
     }
 
-    const product = await Product.findByIdAndUpdate(  //findByIdAndDelete() finds the product and removes it from MongoDB.
+    // Replace image only when a new file is uploaded
+    if (req.file) {
+      updates.image = req.file.path;
+    } else if (req.body.image !== undefined) {
+      updates.image = req.body.image;
+    }
+
+    const product = await Product.findByIdAndUpdate(
       req.params.id,
       updates,
       {
@@ -126,10 +128,6 @@ exports.updateProduct = async (req, res) => {
       message: error.message
     });
   }
-
-// new: true returns the updated product.
-// runValidators: true applies the schema's validation rules.
-// allowedFields prevents clients from changing fields outside our intended product fields.
 };
 
 // DELETE PRODUCT
