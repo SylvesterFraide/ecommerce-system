@@ -1,3 +1,4 @@
+
 const express = require("express");
 
 const router = express.Router();
@@ -15,6 +16,7 @@ const {
   authorizeRoles
 } = require("../middleware/authMiddleware");
 
+const upload = require("../middleware/upload");
 
 // Public routes
 router.get("/", getProducts);
@@ -25,6 +27,7 @@ router.post(
   "/",
   protect,
   authorizeRoles("admin"),
+  upload.single("image"),
   createProduct
 );
 
@@ -32,6 +35,7 @@ router.patch(
   "/:id",
   protect,
   authorizeRoles("admin"),
+  upload.single("image"),
   updateProduct
 );
 
@@ -41,20 +45,5 @@ router.delete(
   authorizeRoles("admin"),
   deleteProduct
 );
-
-// // GET all products
-// router.get("/", getProducts);
-
-// // GET one product
-// router.get("/:id", getProductById);
-
-// // CREATE product
-// router.post("/", createProduct);
-
-// // UPDATE product
-// router.patch("/:id", updateProduct);
-
-// // DELETE product
-// router.delete("/:id", deleteProduct);
 
 module.exports = router;
