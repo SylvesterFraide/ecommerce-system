@@ -28,6 +28,9 @@ const categoryRoutes = require("./routes/categoryRoutes");
 // Order routes
 const orderRoutes = require("./routes/orderRoutes");
 
+// Customer routes
+const customerRoutes = require("./routes/customerRoutes");
+
 app.get("/", (req, res) => {
   res.json({
     message: "E-commerce API is running successfully!",
@@ -39,5 +42,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/customers", customerRoutes);
 
 module.exports = app;
