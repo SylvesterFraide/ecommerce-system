@@ -1,72 +1,153 @@
-import { Package, ShoppingCart, Users, DollarSign } from "lucide-react";
 
-const stats = [
-  {
-    title: "Total Products",
-    value: "120",
-    icon: Package,
-    color: "bg-blue-100 text-blue-600",
-  },
-  {
-    title: "Total Orders",
-    value: "85",
-    icon: ShoppingCart,
-    color: "bg-green-100 text-green-600",
-  },
-  {
-    title: "Total Customers",
-    value: "64",
-    icon: Users,
-    color: "bg-purple-100 text-purple-600",
-  },
-  {
-    title: "Total Revenue",
-    value: "KES 125,000",
-    icon: DollarSign,
-    color: "bg-orange-100 text-orange-600",
-  },
-];
+import { useEffect, useState } from "react";
+import {
+  Package,
+  ShoppingCart,
+  Users,
+  DollarSign,
+  AlertTriangle,
+  RefreshCw
+} from "lucide-react";
+
+const API_URL = "http://localhost:5000/api/dashboard";
 
 function Dashboard() {
-  const recentOrders = [
+  const [dashboardData, setDashboardData] = useState({
+    stats: {
+      totalProducts: 0,
+      totalOrders: 0,
+      totalCustomers: 0,
+      totalRevenue: 0
+    },
+    recentOrders: [],
+    lowStockProducts: []
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // FETCH DASHBOARD DATA
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(API_URL, {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load dashboard");
+      }
+
+      setDashboardData(data);
+
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const stats = [
     {
-      id: "#ORD001",
-      customer: "Jade Caden",
-      amount: "KES 2,500",
-      status: "Completed",
+      title: "Total Products",
+      value: dashboardData.stats.totalProducts,
+      icon: Package,
+      color: "bg-blue-100 text-blue-600"
     },
     {
-      id: "#ORD002",
-      customer: "Mary Jane",
-      amount: "KES 4,000",
-      status: "Pending",
+      title: "Total Orders",
+      value: dashboardData.stats.totalOrders,
+      icon: ShoppingCart,
+      color: "bg-green-100 text-green-600"
     },
     {
-      id: "#ORD003",
-      customer: "Peter Kim",
-      amount: "KES 1,800",
-      status: "Processing",
+      title: "Total Customers",
+      value: dashboardData.stats.totalCustomers,
+      icon: Users,
+      color: "bg-purple-100 text-purple-600"
     },
     {
-      id: "#ORD004",
-      customer: "Ann Wanjiku",
-      amount: "KES 3,200",
-      status: "Completed",
-    },
+      title: "Total Revenue",
+      value: `KES ${dashboardData.stats.totalRevenue.toLocaleString("en-KE")}`,
+      icon: DollarSign,
+      color: "bg-orange-100 text-orange-600"
+    }
   ];
+
+  const getStatusStyle = (status) => {
+    const styles = {
+      pending: "bg-yellow-100 text-yellow-700",
+      processing: "bg-blue-100 text-blue-700",
+      shipped: "bg-purple-100 text-purple-700",
+      delivered: "bg-green-100 text-green-700",
+      cancelled: "bg-red-100 text-red-700"
+    };
+
+    return styles[status?.toLowerCase()] || "bg-slate-100 text-slate-600";
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-64">
+        <p className="text-slate-500">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white p-6 rounded-xl shadow-sm">
+        <p className="text-red-600 mb-4">{error}</p>
+
+        <button
+          onClick={fetchDashboardData}
+          className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+        >
+          <RefreshCw size={16} />
+          Try Again
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-800">
-          Dashboard Overview
-        </h1>
-        <p className="text-slate-500 mt-1">
-          Here's what's happening in your store today.
-        </p>
+
+      {/* PAGE HEADER */}
+
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">
+            Dashboard Overview
+          </h1>
+
+          <p className="text-slate-500 mt-1">
+            Here's what's happening in your store today.
+          </p>
+        </div>
+
+        <button
+          onClick={fetchDashboardData}
+          className="flex items-center gap-2 bg-white border border-slate-200 px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-50"
+        >
+          <RefreshCw size={16} />
+          Refresh
+        </button>
       </div>
 
-      {/* Statistics Cards */}
+      {/* STATISTICS CARDS */}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
         {stats.map((stat) => {
@@ -79,7 +160,9 @@ function Dashboard() {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-slate-500">{stat.title}</p>
+                  <p className="text-sm text-slate-500">
+                    {stat.title}
+                  </p>
 
                   <h2 className="text-2xl font-bold mt-2 text-slate-800">
                     {stat.value}
@@ -95,7 +178,7 @@ function Dashboard() {
         })}
       </div>
 
-      {/* Recent Orders */}
+      {/* RECENT ORDERS */}
 
       <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
         <div className="p-6 border-b">
@@ -116,22 +199,100 @@ function Dashboard() {
             </thead>
 
             <tbody>
-              {recentOrders.map((order) => (
-                <tr key={order.id} className="border-t text-sm">
-                  <td className="p-4 font-medium">{order.id}</td>
-                  <td className="p-4">{order.customer}</td>
-                  <td className="p-4">{order.amount}</td>
-                  <td className="p-4">
-                    <span className="px-3 py-1 rounded-full text-xs bg-green-100 text-green-700">
-                      {order.status}
-                    </span>
+              {dashboardData.recentOrders.length > 0 ? (
+                dashboardData.recentOrders.map((order) => (
+                  <tr key={order._id} className="border-t text-sm">
+                    <td className="p-4 font-medium text-slate-700">
+                      #{order._id.slice(-6).toUpperCase()}
+                    </td>
+
+                    <td className="p-4">
+                      {order.customer?.name || "Unknown customer"}
+                    </td>
+
+                    <td className="p-4 font-medium">
+                      KES {order.totalPrice.toLocaleString("en-KE")}
+                    </td>
+
+                    <td className="p-4">
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs capitalize ${getStatusStyle(order.orderStatus)}`}
+                      >
+                        {order.orderStatus}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan="4"
+                    className="p-6 text-center text-slate-500"
+                  >
+                    No orders available yet.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* LOW STOCK PRODUCTS */}
+
+      <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="p-6 border-b flex items-center gap-2">
+          <AlertTriangle className="text-orange-500" size={20} />
+
+          <h2 className="text-lg font-semibold text-slate-800">
+            Low Stock Products
+          </h2>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-slate-50 text-slate-500 text-sm">
+              <tr>
+                <th className="p-4">Product</th>
+                <th className="p-4">Category</th>
+                <th className="p-4">Stock</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {dashboardData.lowStockProducts.length > 0 ? (
+                dashboardData.lowStockProducts.map((product) => (
+                  <tr key={product._id} className="border-t text-sm">
+                    <td className="p-4 font-medium text-slate-700">
+                      {product.name}
+                    </td>
+
+                    <td className="p-4 text-slate-500">
+                      {product.category}
+                    </td>
+
+                    <td className="p-4">
+                      <span className="px-3 py-1 rounded-full text-xs bg-orange-100 text-orange-700">
+                        {product.stock} left
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan="3"
+                    className="p-6 text-center text-slate-500"
+                  >
+                    No low-stock products. Great job!
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
     </div>
   );
 }
