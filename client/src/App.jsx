@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import AdminLayout from "./layouts/AdminLayout";
+import StoreLayout from "./layouts/StoreLayout";
 
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
@@ -9,13 +10,22 @@ import Orders from "./pages/Orders";
 import Customers from "./pages/Customers";
 import Login from "./pages/Login";
 import Settings from "./pages/Settings";
+import Home from "./pages/Home";
 
 function App() {
   return (
     <Routes>
+      {/* ADMIN LOGIN */}
+
       <Route path="/login" element={<Login />} />
 
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      {/* CUSTOMER STOREFRONT */}
+
+      <Route element={<StoreLayout />}>
+        <Route path="/" element={<Home />} />
+      </Route>
+
+      {/* ADMIN DASHBOARD */}
 
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<Dashboard />} />
@@ -25,6 +35,10 @@ function App() {
         <Route path="customers" element={<Customers />} />
         <Route path="settings" element={<Settings />} />
       </Route>
+
+      {/* FALLBACK */}
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

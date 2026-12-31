@@ -1,13 +1,6 @@
 
 import { Link } from "react-router-dom";
-import {
-  Facebook,
-  Instagram,
-  Twitter,
-  Mail,
-  Phone,
-  MapPin
-} from "lucide-react";
+import { Mail, Phone, MapPin } from "lucide-react";
 
 function Footer() {
   return (
@@ -28,20 +21,6 @@ function Footer() {
               Your trusted destination for quality products at great prices.
               Enjoy a simple and convenient shopping experience.
             </p>
-
-            <div className="flex gap-4 mt-5">
-              <a href="#" aria-label="Facebook" className="hover:text-blue-400">
-                <Facebook size={20} />
-              </a>
-
-              <a href="#" aria-label="Instagram" className="hover:text-blue-400">
-                <Instagram size={20} />
-              </a>
-
-              <a href="#" aria-label="Twitter" className="hover:text-blue-400">
-                <Twitter size={20} />
-              </a>
-            </div>
           </div>
 
           {/* QUICK LINKS */}
