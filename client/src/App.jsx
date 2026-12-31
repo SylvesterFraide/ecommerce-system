@@ -8,10 +8,7 @@ import Categories from "./pages/Categories";
 import Orders from "./pages/Orders";
 import Customers from "./pages/Customers";
 import Login from "./pages/Login";
-
-function Settings() {
-  return <h1 className="text-2xl font-bold">Settings</h1>;
-}
+import Settings from "./pages/Settings";
 
 function App() {
   return (
