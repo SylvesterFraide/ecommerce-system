@@ -26,6 +26,9 @@ function Products() {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
 
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
@@ -34,13 +37,14 @@ function Products() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // Get authentication token
+  // Get authentication headers
   const getHeaders = () => {
     const token = localStorage.getItem("token");
 
     return {
-      "Content-Type": "application/json",
-      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(token && {
+        Authorization: `Bearer ${token}`,
+      }),
     };
   };
 
@@ -72,7 +76,7 @@ function Products() {
     fetchProducts();
   }, []);
 
-  // Handle input changes
+  // Handle text input changes
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -82,10 +86,38 @@ function Products() {
     }));
   };
 
+  // Handle image selection
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Please select a JPG, PNG or WEBP image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image must be smaller than 5MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setError("");
+    setSelectedImage(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
+
   // Open form for adding a product
   const openAddForm = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setSelectedImage(null);
+    setImagePreview("");
+    setError("");
     setShowForm(true);
   };
 
@@ -103,6 +135,9 @@ function Products() {
       status: product.status || "active",
     });
 
+    setSelectedImage(null);
+    setImagePreview(product.image || "");
+    setError("");
     setShowForm(true);
   };
 
@@ -114,11 +149,19 @@ function Products() {
       setSaving(true);
       setError("");
 
-      const productData = {
-        ...form,
-        price: Number(form.price),
-        stock: Number(form.stock),
-      };
+      const productData = new FormData();
+
+      productData.append("name", form.name);
+      productData.append("description", form.description);
+      productData.append("price", Number(form.price));
+      productData.append("category", form.category);
+      productData.append("stock", Number(form.stock));
+      productData.append("status", form.status);
+
+      // Add image only when a new file is selected
+      if (selectedImage) {
+        productData.append("image", selectedImage);
+      }
 
       const url = editingId ? `${API_URL}/${editingId}` : API_URL;
 
@@ -127,7 +170,7 @@ function Products() {
       const response = await fetch(url, {
         method,
         headers: getHeaders(),
-        body: JSON.stringify(productData),
+        body: productData,
       });
 
       const data = await response.json();
@@ -139,10 +182,12 @@ function Products() {
       setShowForm(false);
       setEditingId(null);
       setForm(emptyForm);
+      setSelectedImage(null);
+      setImagePreview("");
 
       await fetchProducts();
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Something went wrong");
     } finally {
       setSaving(false);
     }
@@ -172,7 +217,7 @@ function Products() {
 
       await fetchProducts();
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Something went wrong");
     }
   };
 
@@ -218,6 +263,7 @@ function Products() {
       {error && (
         <div className="bg-red-100 text-red-700 p-4 rounded-lg flex justify-between gap-3">
           <span>{error}</span>
+
           <button onClick={() => setError("")}>
             <X size={18} />
           </button>
@@ -387,6 +433,8 @@ function Products() {
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-5">
+              {/* Product Name */}
+
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Product Name
@@ -403,6 +451,8 @@ function Products() {
                 />
               </div>
 
+              {/* Description */}
+
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Description
@@ -418,6 +468,8 @@ function Products() {
                   placeholder="Describe your product"
                 />
               </div>
+
+              {/* Price and Stock */}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -457,6 +509,8 @@ function Products() {
                 </div>
               </div>
 
+              {/* Category */}
+
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Category
@@ -473,28 +527,39 @@ function Products() {
                 />
               </div>
 
+              {/* Image Upload */}
+
               <div>
                 <label className="block text-sm font-medium mb-2">
-                  Product Image URL
+                  Upload Product Image
                 </label>
 
                 <input
-                  type="url"
-                  name="image"
-                  value={form.image}
-                  onChange={handleChange}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleImageChange}
+                  required={!editingId && !form.image}
                   className="w-full border rounded-lg p-3"
-                  placeholder="https://example.com/image.jpg"
                 />
 
-                {form.image && (
-                  <img
-                    src={form.image}
-                    alt="Product preview"
-                    className="mt-3 w-24 h-24 rounded-lg object-cover"
-                  />
+                <p className="text-xs text-slate-500 mt-2">
+                  Supported formats: JPG, PNG and WEBP. Maximum size: 5MB.
+                </p>
+
+                {imagePreview && (
+                  <div className="mt-4">
+                    <p className="text-sm font-medium mb-2">Image Preview</p>
+
+                    <img
+                      src={imagePreview}
+                      alt="Product preview"
+                      className="w-32 h-32 rounded-lg object-cover border"
+                    />
+                  </div>
                 )}
               </div>
+
+              {/* Product Status */}
 
               <div>
                 <label className="block text-sm font-medium mb-2">
@@ -511,6 +576,8 @@ function Products() {
                   <option value="draft">Draft</option>
                 </select>
               </div>
+
+              {/* Form Buttons */}
 
               <div className="flex justify-end gap-3 pt-4 border-t">
                 <button
