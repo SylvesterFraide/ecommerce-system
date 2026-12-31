@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 
 const API_URL = "http://localhost:5000/api/products";
+const CATEGORIES_URL = "http://localhost:5000/api/categories";
 
 const emptyForm = {
   name: "",
@@ -23,6 +25,8 @@ const emptyForm = {
 
 function Products() {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
 
@@ -34,6 +38,7 @@ function Products() {
   const [category, setCategory] = useState("all");
 
   const [loading, setLoading] = useState(true);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -72,8 +77,33 @@ function Products() {
     }
   };
 
+  // Fetch categories from MongoDB
+  const fetchCategories = async () => {
+    try {
+      setCategoriesLoading(true);
+
+      const response = await fetch(CATEGORIES_URL, {
+        headers: getHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to fetch categories");
+      }
+
+      setCategories(data.categories || []);
+    } catch (err) {
+      setError(err.message || "Failed to load categories");
+    } finally {
+      setCategoriesLoading(false);
+    }
+  };
+
+  // Fetch products and categories when page loads
   useEffect(() => {
     fetchProducts();
+    fetchCategories();
   }, []);
 
   // Handle text input changes
@@ -108,6 +138,7 @@ function Products() {
 
     setError("");
     setSelectedImage(file);
+
     setImagePreview(URL.createObjectURL(file));
   };
 
@@ -163,7 +194,9 @@ function Products() {
         productData.append("image", selectedImage);
       }
 
-      const url = editingId ? `${API_URL}/${editingId}` : API_URL;
+      const url = editingId
+        ? `${API_URL}/${editingId}`
+        : API_URL;
 
       const method = editingId ? "PATCH" : "POST";
 
@@ -196,7 +229,7 @@ function Products() {
   // Delete product
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this product?",
+      "Are you sure you want to delete this product?"
     );
 
     if (!confirmed) return;
@@ -227,12 +260,29 @@ function Products() {
       .toLowerCase()
       .includes(search.toLowerCase());
 
-    const matchesCategory = category === "all" || product.category === category;
+    const matchesCategory =
+      category === "all" || product.category === category;
 
     return matchesSearch && matchesCategory;
   });
 
-  const categories = [...new Set(products.map((product) => product.category))];
+  // Combine saved categories with existing product category names
+  const categoryNames = [
+    ...new Set([
+      ...categories.map((item) => item.name),
+      ...products.map((product) => product.category),
+    ]),
+  ].filter(Boolean);
+
+  // Get active categories for the product form
+  const activeCategories = categories.filter(
+    (item) => item.status === "active"
+  );
+
+  // Check whether the currently selected category exists
+  const selectedCategoryExists = categories.some(
+    (item) => item.name === form.category
+  );
 
   return (
     <div className="space-y-6">
@@ -292,7 +342,7 @@ function Products() {
         >
           <option value="all">All Categories</option>
 
-          {categories.map((item) => (
+          {categoryNames.map((item) => (
             <option key={item} value={item}>
               {item}
             </option>
@@ -300,7 +350,10 @@ function Products() {
         </select>
 
         <button
-          onClick={fetchProducts}
+          onClick={() => {
+            fetchProducts();
+            fetchCategories();
+          }}
           className="flex items-center justify-center gap-2 border px-4 py-3 rounded-lg hover:bg-slate-50"
         >
           <RefreshCw size={18} />
@@ -509,22 +562,49 @@ function Products() {
                 </div>
               </div>
 
-              {/* Category */}
+              {/* Category Dropdown */}
 
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Category
                 </label>
 
-                <input
-                  type="text"
+                <select
                   name="category"
                   value={form.category}
                   onChange={handleChange}
                   required
+                  disabled={categoriesLoading}
                   className="w-full border rounded-lg p-3"
-                  placeholder="e.g. Electronics"
-                />
+                >
+                  <option value="">
+                    {categoriesLoading
+                      ? "Loading categories..."
+                      : "Select a category"}
+                  </option>
+
+                  {activeCategories.map((item) => (
+                    <option key={item._id} value={item.name}>
+                      {item.name}
+                    </option>
+                  ))}
+
+                  {/* Preserve an existing category when editing */}
+                  {editingId &&
+                    form.category &&
+                    !selectedCategoryExists && (
+                      <option value={form.category}>
+                        {form.category}
+                      </option>
+                    )}
+                </select>
+
+                {!categoriesLoading && activeCategories.length === 0 && (
+                  <p className="text-sm text-red-500 mt-2">
+                    No active categories available. Please create or activate
+                    a category first.
+                  </p>
+                )}
               </div>
 
               {/* Image Upload */}
@@ -548,7 +628,9 @@ function Products() {
 
                 {imagePreview && (
                   <div className="mt-4">
-                    <p className="text-sm font-medium mb-2">Image Preview</p>
+                    <p className="text-sm font-medium mb-2">
+                      Image Preview
+                    </p>
 
                     <img
                       src={imagePreview}
@@ -590,7 +672,7 @@ function Products() {
 
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || categoriesLoading}
                   className="px-5 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
                 >
                   {saving
