@@ -12,6 +12,7 @@ import Login from "./pages/Login";
 import Settings from "./pages/Settings";
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
+import ProductDetails from "./pages/ProductDetails";
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
       <Route element={<StoreLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/shop" element={<Shop />} />
+        <Route path="/product/:id" element={<ProductDetails />} />
       </Route>
 
       {/* ADMIN DASHBOARD */}
