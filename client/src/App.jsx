@@ -1,5 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
+import { CartProvider } from "./context/CartContext";
+
 import AdminLayout from "./layouts/AdminLayout";
 import StoreLayout from "./layouts/StoreLayout";
 
@@ -16,34 +18,32 @@ import ProductDetails from "./pages/ProductDetails";
 
 function App() {
   return (
-    <Routes>
-      {/* ADMIN LOGIN */}
+    <CartProvider>
+      <Routes>
+        {/* ADMIN LOGIN */}
+        <Route path="/login" element={<Login />} />
 
-      <Route path="/login" element={<Login />} />
+        {/* CUSTOMER STOREFRONT */}
+        <Route element={<StoreLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/product/:id" element={<ProductDetails />} />
+        </Route>
 
-      {/* CUSTOMER STOREFRONT */}
+        {/* ADMIN DASHBOARD */}
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="products" element={<Products />} />
+          <Route path="categories" element={<Categories />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="customers" element={<Customers />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
 
-      <Route element={<StoreLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/shop" element={<Shop />} />
-        <Route path="/product/:id" element={<ProductDetails />} />
-      </Route>
-
-      {/* ADMIN DASHBOARD */}
-
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="products" element={<Products />} />
-        <Route path="categories" element={<Categories />} />
-        <Route path="orders" element={<Orders />} />
-        <Route path="customers" element={<Customers />} />
-        <Route path="settings" element={<Settings />} />
-      </Route>
-
-      {/* FALLBACK */}
-
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        {/* FALLBACK */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </CartProvider>
   );
 }
 
