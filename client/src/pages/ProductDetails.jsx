@@ -6,16 +6,22 @@ import {
   ArrowLeft,
   Package,
   ShieldCheck,
-  Truck
+  Truck,
+  CheckCircle
 } from "lucide-react";
+
+import { useCart } from "../context/CartContext";
 
 function ProductDetails() {
   const { id } = useParams();
+
+  const { addToCart } = useCart();
 
   const [product, setProduct] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [addedMessage, setAddedMessage] = useState(false);
 
   // FETCH PRODUCT DETAILS
   useEffect(() => {
@@ -50,6 +56,16 @@ function ProductDetails() {
 
     fetchProduct();
   }, [id]);
+
+  // ADD PRODUCT TO CART
+  const handleAddToCart = () => {
+    addToCart(product, quantity);
+    setAddedMessage(true);
+
+    setTimeout(() => {
+      setAddedMessage(false);
+    }, 2500);
+  };
 
   if (loading) {
     return (
@@ -86,8 +102,6 @@ function ProductDetails() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
 
-      {/* BACK BUTTON */}
-
       <Link
         to="/shop"
         className="inline-flex items-center gap-2 text-slate-500 hover:text-blue-600 mb-8"
@@ -96,11 +110,7 @@ function ProductDetails() {
         Back to Shop
       </Link>
 
-      {/* PRODUCT INFORMATION */}
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-
-        {/* PRODUCT IMAGE */}
 
         <div className="bg-white rounded-xl overflow-hidden border border-slate-100">
           <img
@@ -109,8 +119,6 @@ function ProductDetails() {
             className="w-full h-[350px] sm:h-[500px] object-cover"
           />
         </div>
-
-        {/* PRODUCT DETAILS */}
 
         <div className="flex flex-col justify-center">
 
@@ -136,8 +144,6 @@ function ProductDetails() {
             </p>
           </div>
 
-          {/* STOCK STATUS */}
-
           <div className="mt-6">
             <span
               className={`text-sm font-semibold ${
@@ -149,8 +155,6 @@ function ProductDetails() {
                 : "Currently out of stock"}
             </span>
           </div>
-
-          {/* QUANTITY */}
 
           {isInStock && (
             <div className="mt-6">
@@ -184,9 +188,8 @@ function ProductDetails() {
             </div>
           )}
 
-          {/* ADD TO CART */}
-
           <button
+            onClick={handleAddToCart}
             disabled={!isInStock}
             className="flex items-center justify-center gap-3 w-full sm:w-fit bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white px-8 py-4 rounded-lg font-semibold mt-8 transition"
           >
@@ -194,7 +197,12 @@ function ProductDetails() {
             {isInStock ? "Add to Cart" : "Out of Stock"}
           </button>
 
-          {/* BENEFITS */}
+          {addedMessage && (
+            <div className="flex items-center gap-2 text-green-600 mt-4">
+              <CheckCircle size={20} />
+              Product added to cart successfully!
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-10 border-t border-slate-200 pt-6">
 
@@ -214,9 +222,7 @@ function ProductDetails() {
             </div>
 
           </div>
-
         </div>
-
       </div>
     </div>
   );
