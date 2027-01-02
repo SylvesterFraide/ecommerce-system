@@ -16,7 +16,7 @@ const {
 } = require("../middleware/authMiddleware");
 
 // Create an order
-router.post("/", protect, createOrder);
+router.post("/", protect, authorizeRoles("customer"), createOrder);
 
 // Admin: Get all orders
 router.get("/", protect, authorizeRoles("admin"), getOrders);

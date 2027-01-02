@@ -1,31 +1,108 @@
+
 const Order = require("../models/Order");
+const Product = require("../models/product");
 
 // CREATE ORDER
 exports.createOrder = async (req, res) => {
   try {
-    const { orderItems, shippingAddress, paymentMethod, totalPrice } = req.body;
+    const {
+      orderItems,
+      shippingAddress,
+      paymentMethod
+    } = req.body;
 
-    if (!orderItems || orderItems.length === 0) {
+    if (!orderItems || !Array.isArray(orderItems) || orderItems.length === 0) {
       return res.status(400).json({
-        message: "Order must contain at least one product",
+        message: "Order must contain at least one product"
       });
+    }
+
+    if (
+      !shippingAddress ||
+      !shippingAddress.fullName ||
+      !shippingAddress.address ||
+      !shippingAddress.city ||
+      !shippingAddress.phone
+    ) {
+      return res.status(400).json({
+        message: "Complete shipping information is required"
+      });
+    }
+
+    const validPaymentMethods = ["cash", "card", "mobile_money"];
+
+    if (
+      paymentMethod &&
+      !validPaymentMethods.includes(paymentMethod)
+    ) {
+      return res.status(400).json({
+        message: "Invalid payment method"
+      });
+    }
+
+    const verifiedOrderItems = [];
+    let totalPrice = 0;
+
+    for (const item of orderItems) {
+      const quantity = Number(item.quantity);
+
+      if (
+        !item.product ||
+        !Number.isInteger(quantity) ||
+        quantity < 1
+      ) {
+        return res.status(400).json({
+          message: "Invalid product or quantity"
+        });
+      }
+
+      const product = await Product.findById(item.product);
+
+      if (!product) {
+        return res.status(404).json({
+          message: "A product in your order was not found"
+        });
+      }
+
+      if (product.status !== "active") {
+        return res.status(400).json({
+          message: `${product.name} is not available`
+        });
+      }
+
+      if (product.stock < quantity) {
+        return res.status(400).json({
+          message: `Insufficient stock for ${product.name}`
+        });
+      }
+
+      verifiedOrderItems.push({
+        product: product._id,
+        name: product.name,
+        image: product.image,
+        price: product.price,
+        quantity
+      });
+
+      totalPrice += product.price * quantity;
     }
 
     const order = await Order.create({
       customer: req.user._id,
-      orderItems,
+      orderItems: verifiedOrderItems,
       shippingAddress,
-      paymentMethod,
-      totalPrice,
+      paymentMethod: paymentMethod || "cash",
+      totalPrice
     });
 
     res.status(201).json({
       message: "Order created successfully",
-      order,
+      order
     });
+
   } catch (error) {
     res.status(500).json({
-      message: error.message,
+      message: error.message
     });
   }
 };
@@ -39,11 +116,12 @@ exports.getOrders = async (req, res) => {
 
     res.status(200).json({
       count: orders.length,
-      orders,
+      orders
     });
+
   } catch (error) {
     res.status(500).json({
-      message: error.message,
+      message: error.message
     });
   }
 };
@@ -51,21 +129,20 @@ exports.getOrders = async (req, res) => {
 // GET SINGLE ORDER
 exports.getOrderById = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id).populate(
-      "customer",
-      "name email",
-    );
+    const order = await Order.findById(req.params.id)
+      .populate("customer", "name email");
 
     if (!order) {
       return res.status(404).json({
-        message: "Order not found",
+        message: "Order not found"
       });
     }
 
     res.status(200).json(order);
+
   } catch (error) {
     res.status(500).json({
-      message: error.message,
+      message: error.message
     });
   }
 };
@@ -79,7 +156,7 @@ exports.updateOrderStatus = async (req, res) => {
 
     if (!order) {
       return res.status(404).json({
-        message: "Order not found",
+        message: "Order not found"
       });
     }
 
@@ -95,11 +172,12 @@ exports.updateOrderStatus = async (req, res) => {
 
     res.status(200).json({
       message: "Order updated successfully",
-      order,
+      order
     });
+
   } catch (error) {
     res.status(500).json({
-      message: error.message,
+      message: error.message
     });
   }
 };
@@ -111,18 +189,19 @@ exports.deleteOrder = async (req, res) => {
 
     if (!order) {
       return res.status(404).json({
-        message: "Order not found",
+        message: "Order not found"
       });
     }
 
     await order.deleteOne();
 
     res.status(200).json({
-      message: "Order deleted successfully",
+      message: "Order deleted successfully"
     });
+
   } catch (error) {
     res.status(500).json({
-      message: error.message,
+      message: error.message
     });
   }
 };
