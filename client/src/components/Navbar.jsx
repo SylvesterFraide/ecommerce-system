@@ -1,10 +1,19 @@
 
-import { Link, NavLink } from "react-router-dom";
-import { ShoppingCart, Search, Menu, X } from "lucide-react";
 import { useState } from "react";
+import { Link, NavLink } from "react-router-dom";
+import {
+  ShoppingCart,
+  Search,
+  Menu,
+  X
+} from "lucide-react";
+
+import { useCart } from "../context/CartContext";
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const { cartCount } = useCart();
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -22,16 +31,20 @@ function Navbar() {
 
           {/* LOGO */}
 
-          <Link to="/" className="text-2xl font-bold text-blue-600">
-            Shop<span className="text-slate-800">Zone</span>
+          <Link
+            to="/"
+            className="text-2xl font-bold text-blue-600"
+          >
+            ShopZone
           </Link>
 
           {/* DESKTOP NAVIGATION */}
 
           <div className="hidden md:flex items-center gap-8">
+
             {navLinks.map((link) => (
               <NavLink
-                key={link.name}
+                key={link.path}
                 to={link.path}
                 className={({ isActive }) =>
                   `text-sm font-medium transition ${
@@ -44,11 +57,14 @@ function Navbar() {
                 {link.name}
               </NavLink>
             ))}
+
           </div>
 
-          {/* ACTION BUTTONS */}
+          {/* RIGHT ACTIONS */}
 
           <div className="flex items-center gap-5">
+
+            {/* SEARCH */}
 
             <button
               className="text-slate-600 hover:text-blue-600"
@@ -57,17 +73,27 @@ function Navbar() {
               <Search size={21} />
             </button>
 
+            {/* CART */}
+
             <Link
               to="/cart"
               className="relative text-slate-600 hover:text-blue-600"
-              aria-label="Shopping cart"
+              aria-label={`Shopping cart with ${cartCount} items`}
             >
-              <ShoppingCart size={22} />
+              <ShoppingCart size={23} />
+
+              {cartCount > 0 && (
+                <span className="absolute -top-2 -right-3 bg-red-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
             </Link>
+
+            {/* LOGIN */}
 
             <Link
               to="/login"
-              className="hidden sm:block bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700"
+              className="hidden sm:block bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition"
             >
               Login
             </Link>
@@ -77,21 +103,23 @@ function Navbar() {
             <button
               onClick={() => setMenuOpen(!menuOpen)}
               className="md:hidden text-slate-700"
-              aria-label="Toggle menu"
+              aria-label="Toggle navigation menu"
             >
               {menuOpen ? <X size={25} /> : <Menu size={25} />}
             </button>
 
           </div>
+
         </div>
 
         {/* MOBILE NAVIGATION */}
 
         {menuOpen && (
           <div className="md:hidden border-t border-slate-100 py-4 space-y-4">
+
             {navLinks.map((link) => (
               <NavLink
-                key={link.name}
+                key={link.path}
                 to={link.path}
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
@@ -107,12 +135,13 @@ function Navbar() {
             ))}
 
             <Link
-              to="/login"
+              to="/cart"
               onClick={() => setMenuOpen(false)}
-              className="block text-blue-600 font-medium text-sm"
+              className="block text-sm font-medium text-slate-600 hover:text-blue-600"
             >
-              Login
+              Shopping Cart ({cartCount})
             </Link>
+
           </div>
         )}
 
