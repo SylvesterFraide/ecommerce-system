@@ -1,33 +1,143 @@
-
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Lock, ShoppingBag } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Lock, ShoppingBag, CheckCircle } from "lucide-react";
 
 import { useCart } from "../context/CartContext";
 
 function Checkout() {
-  const { cartItems, cartTotal } = useCart();
+  const { cartItems, cartTotal, clearCart } = useCart();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     fullName: "",
     phone: "",
     address: "",
     city: "",
-    paymentMethod: "cash"
+    paymentMethod: "cash",
   });
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [orderSuccess, setOrderSuccess] = useState(null);
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
 
-    alert("Your delivery details have been captured. Order submission will be connected next.");
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+
+    if (!token || !user) {
+      navigate("/customer-login");
+      return;
+    }
+
+    if (user.role !== "customer") {
+      setError("Please log in with a customer account to place an order.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const orderData = {
+        orderItems: cartItems.map((item) => ({
+          product: item._id,
+          quantity: item.quantity,
+        })),
+
+        shippingAddress: {
+          fullName: formData.fullName,
+          phone: formData.phone,
+          address: formData.address,
+          city: formData.city,
+        },
+
+        paymentMethod: formData.paymentMethod,
+      };
+
+      const response = await fetch("http://localhost:5000/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(orderData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to place order.");
+      }
+
+      clearCart();
+      setOrderSuccess(data.order);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  if (orderSuccess) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-24 text-center">
+        <CheckCircle size={70} className="mx-auto text-green-500 mb-6" />
+
+        <h1 className="text-3xl font-bold text-slate-800">
+          Order Placed Successfully!
+        </h1>
+
+        <p className="text-slate-500 mt-3">
+          Thank you for shopping with ShopZone. Your order has been received.
+        </p>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-6 mt-8 text-left">
+          <p className="text-sm text-slate-500">Order Reference</p>
+
+          <p className="font-bold text-slate-800 mt-1 break-all">
+            {orderSuccess._id}
+          </p>
+
+          <div className="flex justify-between mt-5">
+            <span className="text-slate-500">Total</span>
+            <span className="font-bold text-slate-800">
+              KES {Number(orderSuccess.totalPrice).toLocaleString("en-KE")}
+            </span>
+          </div>
+
+          <div className="flex justify-between mt-3">
+            <span className="text-slate-500">Payment Method</span>
+            <span className="font-medium text-slate-800">
+              {orderSuccess.paymentMethod}
+            </span>
+          </div>
+
+          <div className="flex justify-between mt-3">
+            <span className="text-slate-500">Order Status</span>
+            <span className="font-medium text-blue-600">
+              {orderSuccess.orderStatus}
+            </span>
+          </div>
+        </div>
+
+        <Link
+          to="/shop"
+          className="inline-block bg-blue-600 hover:bg-blue-700 text-white px-7 py-3 rounded-lg mt-8 font-semibold"
+        >
+          Continue Shopping
+        </Link>
+      </div>
+    );
+  }
 
   if (cartItems.length === 0) {
     return (
@@ -54,11 +164,8 @@ function Checkout() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-
       <div className="mb-10">
-        <h1 className="text-3xl font-bold text-slate-800">
-          Checkout
-        </h1>
+        <h1 className="text-3xl font-bold text-slate-800">Checkout</h1>
 
         <p className="text-slate-500 mt-2">
           Complete your delivery information below.
@@ -66,9 +173,6 @@ function Checkout() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-
-        {/* CHECKOUT FORM */}
-
         <form
           onSubmit={handleSubmit}
           className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-6 sm:p-8"
@@ -77,8 +181,13 @@ function Checkout() {
             Delivery Information
           </h2>
 
-          <div className="space-y-5">
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-600 p-4 rounded-lg mb-6 text-sm">
+              {error}
+            </div>
+          )}
 
+          <div className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">
                 Full Name
@@ -142,10 +251,7 @@ function Checkout() {
                 className="w-full border border-slate-300 rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-
           </div>
-
-          {/* PAYMENT METHOD */}
 
           <div className="mt-10">
             <h2 className="text-xl font-bold text-slate-800 mb-5">
@@ -153,81 +259,51 @@ function Checkout() {
             </h2>
 
             <div className="space-y-3">
+              {[
+                { value: "cash", label: "Cash on Delivery" },
+                { value: "mobile_money", label: "Mobile Money" },
+                { value: "card", label: "Card Payment" },
+              ].map((method) => (
+                <label
+                  key={method.value}
+                  className="flex items-center gap-3 border border-slate-200 rounded-lg p-4 cursor-pointer hover:border-blue-500"
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={method.value}
+                    checked={formData.paymentMethod === method.value}
+                    onChange={handleChange}
+                  />
 
-              <label className="flex items-center gap-3 border border-slate-200 rounded-lg p-4 cursor-pointer hover:border-blue-500">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="cash"
-                  checked={formData.paymentMethod === "cash"}
-                  onChange={handleChange}
-                />
-
-                <span className="font-medium text-slate-700">
-                  Cash on Delivery
-                </span>
-              </label>
-
-              <label className="flex items-center gap-3 border border-slate-200 rounded-lg p-4 cursor-pointer hover:border-blue-500">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="mobile_money"
-                  checked={formData.paymentMethod === "mobile_money"}
-                  onChange={handleChange}
-                />
-
-                <span className="font-medium text-slate-700">
-                  Mobile Money
-                </span>
-              </label>
-
-              <label className="flex items-center gap-3 border border-slate-200 rounded-lg p-4 cursor-pointer hover:border-blue-500">
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value="card"
-                  checked={formData.paymentMethod === "card"}
-                  onChange={handleChange}
-                />
-
-                <span className="font-medium text-slate-700">
-                  Card Payment
-                </span>
-              </label>
-
+                  <span className="font-medium text-slate-700">
+                    {method.label}
+                  </span>
+                </label>
+              ))}
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-lg font-semibold mt-10 transition"
+            disabled={loading}
+            className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white py-4 rounded-lg font-semibold mt-10 transition"
           >
-            Continue to Place Order
+            {loading ? "Placing Order..." : "Place Order"}
           </button>
 
           <p className="text-xs text-slate-400 text-center mt-4">
             <Lock size={13} className="inline mr-1" />
             Your delivery information will be handled securely.
           </p>
-
         </form>
 
-        {/* ORDER SUMMARY */}
-
         <div className="bg-white border border-slate-200 rounded-xl p-6 h-fit">
-
-          <h2 className="text-xl font-bold text-slate-800 mb-6">
-            Your Order
-          </h2>
+          <h2 className="text-xl font-bold text-slate-800 mb-6">Your Order</h2>
 
           <div className="space-y-4">
-
             {cartItems.map((item) => (
-              <div
-                key={item._id}
-                className="flex items-center gap-3"
-              >
+              <div key={item._id} className="flex items-center gap-3">
                 <img
                   src={item.image}
                   alt={item.name}
@@ -249,19 +325,14 @@ function Checkout() {
                 </p>
               </div>
             ))}
-
           </div>
 
           <div className="border-t border-slate-200 mt-6 pt-5">
-
             <div className="flex justify-between font-bold text-lg text-slate-800">
               <span>Total</span>
 
-              <span>
-                KES {cartTotal.toLocaleString("en-KE")}
-              </span>
+              <span>KES {cartTotal.toLocaleString("en-KE")}</span>
             </div>
-
           </div>
 
           <Link
@@ -271,9 +342,7 @@ function Checkout() {
             <ArrowLeft size={17} />
             Back to Cart
           </Link>
-
         </div>
-
       </div>
     </div>
   );
