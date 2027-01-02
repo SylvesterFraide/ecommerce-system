@@ -205,3 +205,22 @@ exports.deleteOrder = async (req, res) => {
     });
   }
 };
+
+// GET CUSTOMER'S ORDERS
+exports.getMyOrders = async (req, res) => {
+  try {
+    const orders = await Order.find({
+      customer: req.user._id
+    }).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      count: orders.length,
+      orders
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message
+    });
+  }
+};
