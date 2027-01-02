@@ -18,6 +18,7 @@ import ProductDetails from "./pages/ProductDetails";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
 import Register from "./pages/Register";
+import CustomerLogin from "./pages/CustomerLogin";
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
         {/* ADMIN LOGIN */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/customer-login" element={<CustomerLogin />} />
 
         {/* CUSTOMER STOREFRONT */}
         <Route element={<StoreLayout />}>
