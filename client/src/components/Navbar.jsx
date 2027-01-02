@@ -1,21 +1,22 @@
 
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   ShoppingCart,
   Search,
   Menu,
-  X
+  X,
+  LogOut
 } from "lucide-react";
 
 import { useCart } from "../context/CartContext";
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
   const { cartCount } = useCart();
 
-  // GET LOGGED-IN USER
   const user = (() => {
     try {
       return JSON.parse(localStorage.getItem("user")) || null;
@@ -26,6 +27,16 @@ function Navbar() {
 
   const isCustomer = user?.role === "customer";
   const isAdmin = user?.role === "admin";
+  const isLoggedIn = isCustomer || isAdmin;
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    setMenuOpen(false);
+    navigate("/");
+    window.location.reload();
+  };
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -35,40 +46,35 @@ function Navbar() {
     { name: "Contact", path: "/contact" },
   ];
 
-  const linkStyle = ({ isActive }) =>
-    `text-sm font-medium transition ${
-      isActive
-        ? "text-blue-600"
-        : "text-slate-600 hover:text-blue-600"
-    }`;
-
   return (
     <nav className="bg-white shadow-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
 
-          {/* LOGO */}
           <Link to="/" className="text-2xl font-bold text-blue-600">
             ShopZone
           </Link>
 
-          {/* DESKTOP NAVIGATION */}
           <div className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => (
               <NavLink
                 key={link.path}
                 to={link.path}
-                className={linkStyle}
+                className={({ isActive }) =>
+                  `text-sm font-medium transition ${
+                    isActive
+                      ? "text-blue-600"
+                      : "text-slate-600 hover:text-blue-600"
+                  }`
+                }
               >
                 {link.name}
               </NavLink>
             ))}
           </div>
 
-          {/* RIGHT ACTIONS */}
           <div className="flex items-center gap-5">
 
-            {/* SEARCH */}
             <button
               className="text-slate-600 hover:text-blue-600"
               aria-label="Search"
@@ -76,7 +82,6 @@ function Navbar() {
               <Search size={21} />
             </button>
 
-            {/* CART */}
             <Link
               to="/cart"
               className="relative text-slate-600 hover:text-blue-600"
@@ -91,21 +96,32 @@ function Navbar() {
               )}
             </Link>
 
-            {/* CUSTOMER ACCOUNT LINKS */}
-            {isCustomer ? (
+            {isCustomer && (
               <Link
                 to="/my-orders"
-                className="hidden sm:block bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition"
+                className="hidden sm:block text-sm font-medium text-blue-600 hover:text-blue-700"
               >
                 My Orders
               </Link>
-            ) : isAdmin ? (
+            )}
+
+            {isAdmin && (
               <Link
                 to="/admin"
-                className="hidden sm:block bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition"
+                className="hidden sm:block text-sm font-medium text-blue-600 hover:text-blue-700"
               >
                 Admin Dashboard
               </Link>
+            )}
+
+            {isLoggedIn ? (
+              <button
+                onClick={handleLogout}
+                className="hidden sm:flex items-center gap-2 bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition"
+              >
+                <LogOut size={16} />
+                Logout
+              </button>
             ) : (
               <div className="hidden sm:flex items-center gap-3">
                 <Link
@@ -124,7 +140,6 @@ function Navbar() {
               </div>
             )}
 
-            {/* MOBILE MENU BUTTON */}
             <button
               onClick={() => setMenuOpen(!menuOpen)}
               className="md:hidden text-slate-700"
@@ -135,7 +150,6 @@ function Navbar() {
           </div>
         </div>
 
-        {/* MOBILE NAVIGATION */}
         {menuOpen && (
           <div className="md:hidden border-t border-slate-100 py-4 space-y-4">
 
@@ -156,8 +170,7 @@ function Navbar() {
               </NavLink>
             ))}
 
-            {/* CUSTOMER ACCOUNT */}
-            {isCustomer ? (
+            {isCustomer && (
               <Link
                 to="/my-orders"
                 onClick={() => setMenuOpen(false)}
@@ -165,7 +178,9 @@ function Navbar() {
               >
                 My Orders
               </Link>
-            ) : isAdmin ? (
+            )}
+
+            {isAdmin && (
               <Link
                 to="/admin"
                 onClick={() => setMenuOpen(false)}
@@ -173,12 +188,22 @@ function Navbar() {
               >
                 Admin Dashboard
               </Link>
+            )}
+
+            {isLoggedIn ? (
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 text-sm font-medium text-red-600"
+              >
+                <LogOut size={16} />
+                Logout
+              </button>
             ) : (
               <>
                 <Link
                   to="/customer-login"
                   onClick={() => setMenuOpen(false)}
-                  className="block text-sm font-medium text-slate-600 hover:text-blue-600"
+                  className="block text-sm font-medium text-slate-600"
                 >
                   Login
                 </Link>
@@ -186,18 +211,17 @@ function Navbar() {
                 <Link
                   to="/register"
                   onClick={() => setMenuOpen(false)}
-                  className="block text-sm font-medium text-slate-600 hover:text-blue-600"
+                  className="block text-sm font-medium text-slate-600"
                 >
                   Register
                 </Link>
               </>
             )}
 
-            {/* CART */}
             <Link
               to="/cart"
               onClick={() => setMenuOpen(false)}
-              className="block text-sm font-medium text-slate-600 hover:text-blue-600"
+              className="block text-sm font-medium text-slate-600"
             >
               Shopping Cart ({cartCount})
             </Link>
