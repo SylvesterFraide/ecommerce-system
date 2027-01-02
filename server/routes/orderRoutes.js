@@ -1,4 +1,3 @@
-
 const express = require("express");
 const router = express.Router();
 
@@ -7,27 +6,32 @@ const {
   getOrders,
   getOrderById,
   updateOrderStatus,
-  deleteOrder
+  deleteOrder,
+  getMyOrders,
 } = require("../controllers/orderController");
 
-const {
-  protect,
-  authorizeRoles
-} = require("../middleware/authMiddleware");
+const { protect, authorizeRoles } = require("../middleware/authMiddleware");
+
+// CUSTOMER ROUTES
 
 // Create an order
 router.post("/", protect, authorizeRoles("customer"), createOrder);
 
-// Admin: Get all orders
+// Get logged-in customer's orders
+router.get("/my-orders", protect, authorizeRoles("customer"), getMyOrders);
+
+// ADMIN ROUTES
+
+// Get all orders
 router.get("/", protect, authorizeRoles("admin"), getOrders);
 
-// Admin: Get one order
+// Get single order
 router.get("/:id", protect, authorizeRoles("admin"), getOrderById);
 
-// Admin: Update order status
+// Update order status
 router.patch("/:id", protect, authorizeRoles("admin"), updateOrderStatus);
 
-// Admin: Delete order
+// Delete order
 router.delete("/:id", protect, authorizeRoles("admin"), deleteOrder);
 
 module.exports = router;
